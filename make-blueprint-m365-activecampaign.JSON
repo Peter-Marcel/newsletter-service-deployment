@@ -1,0 +1,694 @@
+{
+    "name": "Integration Microsoft 365 People, ActiveCampaign",
+    "flow": [
+        {
+            "id": 9,
+            "module": "microsoft-people:watchContacts",
+            "version": 2,
+            "parameters": {
+                "limit": 20,
+                "select": "update",
+                "__IMTCONN__": 0,
+                "contactFolder": ""
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": -806,
+                    "y": -305
+                },
+                "restore": {
+                    "parameters": {
+                        "select": {
+                            "label": "By Last Updated Date Time"
+                        },
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "azure"
+                            },
+                            "label": "Microsoft 365 Connection"
+                        },
+                        "contactFolder": {
+                            "label": "Empty"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:azure",
+                        "label": "Connection",
+                        "required": true
+                    },
+                    {
+                        "name": "contactFolder",
+                        "type": "select",
+                        "label": "Contact Folder ID"
+                    },
+                    {
+                        "name": "select",
+                        "type": "select",
+                        "label": "Watch Contacts",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "create",
+                                "update"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "type": "uinteger",
+                        "label": "Limit",
+                        "required": true
+                    }
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "module": "activecampaign:upsertContact2024",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": 0
+            },
+            "filter": {
+                "name": "Kontaktfilter",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{9.categories[]}}",
+                            "o": "text:contain",
+                            "b": "Person_Newsletter"
+                        }
+                    ]
+                ]
+            },
+            "mapper": {
+                "email": "{{9.emailAddresses[].address}}",
+                "firstName": "{{9.givenName}}",
+                "lastName": "{{9.surname}}",
+                "phone": "{{9.businessPhones}}",
+                "customFields": {
+                    "1": "",
+                    "2": [
+                        "Ja, ich möchte exklusive Angebote, Informationen zu Produkten, Dienstleistungen sowie Neuigkeiten erhalten. (Newsletter - E-Mail)"
+                    ],
+                    "4": "",
+                    "5": "{{9.createdDateTime}}",
+                    "6": "{{9.companyName}}",
+                    "13": []
+                }
+            },
+            "metadata": {
+                "designer": {
+                    "x": -422,
+                    "y": -306
+                },
+                "restore": {
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "label": "ActiveCampaign Connection",
+                            "data": {
+                                "scoped": "true",
+                                "connection": "activecampaign"
+                            }
+                        }
+                    },
+                    "expect": {
+                        "customFields": {
+                            "nested": {
+                                "1": {
+                                    "mode": "chose",
+                                    "label": "Empty"
+                                },
+                                "2": {
+                                    "mode": "chose"
+                                },
+                                "13": {
+                                    "mode": "chose"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:activecampaign",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "email",
+                        "type": "email",
+                        "label": "Email",
+                        "required": true
+                    },
+                    {
+                        "name": "firstName",
+                        "type": "text",
+                        "label": "First Name"
+                    },
+                    {
+                        "name": "lastName",
+                        "type": "text",
+                        "label": "Last Name"
+                    },
+                    {
+                        "name": "phone",
+                        "type": "text",
+                        "label": "Phone"
+                    },
+                    {
+                        "name": "customFields",
+                        "type": "collection",
+                        "label": "Custom Fields",
+                        "spec": [
+                            {
+                                "name": "1",
+                                "type": "select",
+                                "label": "Bevorzugte Sprache",
+                                "validate": {
+                                    "enum": [
+                                        "Deutsch",
+                                        "Englisch"
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "2",
+                                "type": "select",
+                                "label": "Einwilligung zur Datenverarbeitung",
+                                "multiple": true,
+                                "validate": {
+                                    "enum": [
+                                        "Ja, ich möchte exklusive Angebote, Informationen zu Produkten, Dienstleistungen sowie Neuigkeiten erhalten. (Newsletter - E-Mail)"
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "5",
+                                "type": "text",
+                                "label": "Anmeldedatum"
+                            },
+                            {
+                                "name": "4",
+                                "type": "text",
+                                "label": "Abmeldedatum"
+                            },
+                            {
+                                "name": "6",
+                                "type": "text",
+                                "label": "Firma"
+                            },
+                            {
+                                "name": "13",
+                                "type": "select",
+                                "label": "Einwilligung zur Datenverarbeitung Downloadbereich",
+                                "multiple": true,
+                                "validate": {
+                                    "enum": [
+                                        "Ja, ich stimme der Verarbeitung meiner Daten für den Zugriff auf den Downloadbereich zu."
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": 12,
+            "module": "activecampaign:AddTagToContact",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": 0
+            },
+            "mapper": {
+                "contactId": "{{7.id}}",
+                "tagId": "19"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 15,
+                    "y": -306
+                },
+                "restore": {
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "label": "ActiveCampaign Connection",
+                            "data": {
+                                "scoped": "true",
+                                "connection": "activecampaign"
+                            }
+                        }
+                    },
+                    "expect": {
+                        "contactId": {
+                            "mode": "edit"
+                        },
+                        "tagId": {
+                            "mode": "chose",
+                            "label": "Office_SYNC"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:activecampaign",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "contactId",
+                        "type": "select",
+                        "label": "Contact ID",
+                        "required": true
+                    },
+                    {
+                        "name": "tagId",
+                        "type": "select",
+                        "label": "Tag ID",
+                        "required": true
+                    }
+                ]
+            }
+        },
+        {
+            "id": 15,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 461,
+                    "y": -320
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 18,
+                            "module": "activecampaign:updateAContact2024",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "filter": {
+                                "name": "UK Filter",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{9.categories}}",
+                                            "o": "text:contain",
+                                            "b": "UK"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "id": "{{12.contact}}",
+                                "email": "",
+                                "firstName": "",
+                                "lastName": "",
+                                "phone": "",
+                                "customFields": {
+                                    "1": "Englisch",
+                                    "2": [],
+                                    "4": "",
+                                    "5": "{{12.created_timestamp}}",
+                                    "6": "",
+                                    "13": []
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 774,
+                                    "y": -517
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "id": {
+                                            "mode": "edit"
+                                        },
+                                        "customFields": {
+                                            "nested": {
+                                                "1": {
+                                                    "mode": "chose",
+                                                    "label": "Englisch"
+                                                },
+                                                "2": {
+                                                    "mode": "chose"
+                                                },
+                                                "13": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": 19,
+                            "module": "activecampaign:UpdateContactListStatus",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "mapper": {
+                                "listId": "11",
+                                "contactId": "{{18.id}}",
+                                "status": "1"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1205,
+                                    "y": -530
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "listId": {
+                                            "mode": "chose",
+                                            "label": "English Newsletter"
+                                        },
+                                        "contactId": {
+                                            "mode": "edit"
+                                        },
+                                        "status": {
+                                            "mode": "chose",
+                                            "label": "Active"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": 25,
+                            "module": "activecampaign:AddTagToContact",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "filter": {
+                                "name": "UK Filter",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{9.categories}}",
+                                            "o": "text:contain",
+                                            "b": "UK"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "contactId": "{{12.contact}}",
+                                "tagId": "8"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1578,
+                                    "y": -521
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "contactId": {
+                                            "mode": "edit"
+                                        },
+                                        "tagId": {
+                                            "mode": "chose",
+                                            "label": "Newsletter"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 21,
+                            "module": "activecampaign:updateAContact2024",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "filter": {
+                                "name": "DE Filter",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{9.categories}}",
+                                            "o": "text:equal",
+                                            "b": "Person_Newsletter"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "id": "{{12.contact}}",
+                                "email": "",
+                                "firstName": "",
+                                "lastName": "",
+                                "phone": "",
+                                "customFields": {
+                                    "1": "Deutsch",
+                                    "2": [],
+                                    "4": "",
+                                    "5": "{{12.cdate}}",
+                                    "6": "",
+                                    "13": []
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 753,
+                                    "y": -99
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "id": {
+                                            "mode": "edit"
+                                        },
+                                        "customFields": {
+                                            "nested": {
+                                                "1": {
+                                                    "mode": "chose",
+                                                    "label": "Deutsch"
+                                                },
+                                                "2": {
+                                                    "mode": "chose"
+                                                },
+                                                "13": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": 22,
+                            "module": "activecampaign:UpdateContactListStatus",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "mapper": {
+                                "listId": "8",
+                                "contactId": "{{21.id}}",
+                                "status": "1"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1225,
+                                    "y": -105
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "listId": {
+                                            "mode": "chose",
+                                            "label": "Deutsch Newsletter"
+                                        },
+                                        "contactId": {
+                                            "mode": "edit"
+                                        },
+                                        "status": {
+                                            "mode": "chose",
+                                            "label": "Active"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": 26,
+                            "module": "activecampaign:AddTagToContact",
+                            "version": 1,
+                            "parameters": {
+                                "__IMTCONN__": 0
+                            },
+                            "mapper": {
+                                "contactId": "{{12.contact}}",
+                                "tagId": "8"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1635,
+                                    "y": -106
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "label": "ActiveCampaign Connection",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "activecampaign"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "contactId": {
+                                            "mode": "edit"
+                                        },
+                                        "tagId": {
+                                            "mode": "chose",
+                                            "label": "Newsletter"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:activecampaign",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu2.make.com",
+        "notes": []
+    }
+}
+
